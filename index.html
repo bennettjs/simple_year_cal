@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="2026">
+<title>2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #FAFAF8;
+    --text: #1a1a1a;
+    --text-muted: #888;
+    --text-event: #666;
+    --accent: #c0392b;
+    --border: #ebe8e3;
+    --border-month: #d5d0c8;
+    --border-month-heavy: #c8c3ba;
+    --weekend-bg: #F4F3EF;
+    --today-bg: #EDE8DC;
+    --row-height: 52px;
+    --month-col: 40px;
+    --font-body: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --font-month: "Playfair Display", Georgia, "Times New Roman", serif;
+  }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  /* --- Header --- */
+  .header {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--bg);
+    border-bottom: 1px solid #e0ddd8;
+    padding: 12px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header-title {
+    font-family: var(--font-month);
+    font-size: 18px; font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+
+  .btn {
+    font-family: var(--font-body);
+    font-size: 11px; font-weight: 500;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 6px 12px;
+    border: 1px solid #ccc8c0; border-radius: 4px;
+    background: transparent; color: #555;
+    cursor: pointer; transition: all 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active { background: #eee; }
+  .btn-danger { color: var(--accent); border-color: #e0c8c8; }
+  .btn-shortcut { color: #2a6fb5; border-color: #b5cfe0; }
+
+  /* --- Grid --- */
+  .grid-wrap {
+    padding: 8px 12px 40px 12px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%; min-width: 720px;
+    table-layout: fixed;
+  }
+  col.month-col { width: var(--month-col); }
+
+  th {
+    font-size: 10px; font-weight: 500;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: #aaa; text-align: left;
+    padding: 4px 6px;
+    border-bottom: 2px solid var(--border-month);
+    vertical-align: bottom;
+  }
+  th.weekend-hdr { color: #bbb; }
+  th.month-hdr {
+    width: var(--month-col);
+    border-right: 2px solid var(--border-month);
+    background: var(--bg);
+  }
+
+  /* --- Month cells --- */
+  td.month-label {
+    width: var(--month-col); min-width: var(--month-col); max-width: var(--month-col);
+    vertical-align: middle; text-align: center;
+    border-bottom: 1px solid var(--border);
+    border-right: 2px solid var(--border-month);
+    background: var(--bg); padding: 0;
+    position: relative;
+  }
+  .month-text {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+    font-family: var(--font-month);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text);
+    white-space: nowrap;
+    display: flex; align-items: center; justify-content: center;
+    height: 100%; width: 100%;
+    padding: 8px 0;
+  }
+
+  td.month-empty {
+    width: var(--month-col);
+    border-bottom: 1px solid var(--border);
+    border-right: 2px solid var(--border-month);
+    background: var(--bg);
+  }
+
+  /* --- Day cells --- */
+  td.day {
+    padding: 3px 5px;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid #f0ede8;
+    cursor: pointer;
+    transition: background 0.1s ease;
+    height: var(--row-height);
+    -webkit-tap-highlight-color: transparent;
+  }
+  td.day:active { background: #e8e4d8 !important; }
+  td.day.weekend { background: var(--weekend-bg); }
+  td.day.today { background: var(--today-bg); }
+  td.day.outside { opacity: 0.25; }
+
+  .day-num {
+    font-size: 12px; font-weight: 600;
+    line-height: 1; margin-bottom: 2px;
+    color: var(--text);
+  }
+  td.day.weekend .day-num { color: var(--text-muted); }
+  .day-num.new-month { color: var(--accent); font-weight: 700; }
+
+  .today-dot {
+    display: inline-block;
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--accent);
+    margin-left: 3px; vertical-align: middle;
+  }
+
+  .event-line {
+    font-size: 9px; line-height: 12px;
+    color: var(--text-event);
+    white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: 0.01em;
+  }
+
+  tr.month-start { border-top: 2px solid var(--border-month-heavy); }
+
+  /* --- Modal --- */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.25);
+    z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.15s ease;
+    pointer-events: none;
+  }
+  .overlay.open { opacity: 1; pointer-events: auto; }
+
+  .modal {
+    background: #fff; border-radius: 8px;
+    padding: 24px; width: 320px; max-width: 90vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    transform: translateY(10px); transition: transform 0.15s ease;
+  }
+  .overlay.open .modal { transform: translateY(0); }
+
+  .modal-title {
+    font-family: var(--font-month);
+    font-size: 18px; font-weight: 600;
+    margin-bottom: 16px;
+  }
+
+  .modal input[type="text"] {
+    width: 100%; font-family: var(--font-body);
+    font-size: 13px; padding: 8px 10px;
+    border: 1px solid var(--border-month);
+    border-radius: 4px; margin-bottom: 8px;
+    outline: none; color: var(--text);
+    background: var(--bg);
+  }
+  .modal input[type="text"]:focus {
+    border-color: #aaa;
+  }
+
+  .modal-actions {
+    display: flex; justify-content: flex-end;
+    gap: 8px; margin-top: 12px;
+  }
+  .btn-save {
+    background: var(--text); color: #fff;
+    border-color: var(--text);
+  }
+
+  /* --- Toast --- */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--text); color: #fff;
+    font-size: 12px; font-weight: 500;
+    letter-spacing: 0.04em;
+    padding: 10px 20px; border-radius: 6px;
+    z-index: 500;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    opacity: 0; transition: all 0.25s ease;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* --- Color Picker --- */
+  .color-picker {
+    display: flex; align-items: center; gap: 6px;
+    margin: 8px 0 4px 0;
+  }
+  .color-label {
+    font-size: 11px; font-weight: 500;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    color: #999; margin-right: 4px;
+  }
+  .swatch {
+    width: 26px; height: 26px;
+    border-radius: 50%; border: 2px solid transparent;
+    cursor: pointer; transition: all 0.12s ease;
+    padding: 0; outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .swatch:hover { transform: scale(1.15); }
+  .swatch.active { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
+  .swatch-none {
+    background: var(--bg); border: 2px dashed #ccc;
+    font-size: 11px; color: #aaa;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .swatch-none.active { border-style: solid; border-color: var(--text); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">2026</div>
+  <div class="header-actions">
+    <button class="btn" onclick="doImport()">Import</button>
+    <button class="btn" onclick="doExport()">Export</button>
+    <button class="btn btn-shortcut" onclick="doShortcutBackup()">☁ Backup</button>
+    <button class="btn btn-danger" onclick="doClear()">Clear</button>
+  </div>
+</div>
+
+<div class="grid-wrap">
+  <table>
+    <colgroup>
+      <col class="month-col">
+      <col><col><col><col><col><col><col>
+    </colgroup>
+    <thead>
+      <tr>
+        <th class="month-hdr"></th>
+        <th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th>
+        <th class="weekend-hdr">Sat</th><th class="weekend-hdr">Sun</th>
+      </tr>
+    </thead>
+    <tbody id="cal-body"></tbody>
+  </table>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title" id="modal-title"></div>
+    <input type="text" id="input1" placeholder="Event 1" maxlength="40">
+    <input type="text" id="input2" placeholder="Event 2" maxlength="40">
+    <div class="color-picker" id="color-picker">
+      <span class="color-label">Color</span>
+      <button class="swatch swatch-none active" data-color="" onclick="pickColor(this)" title="None">✕</button>
+      <button class="swatch" data-color="#DCAEB1" style="background:#DCAEB1" onclick="pickColor(this)"></button>
+      <button class="swatch" data-color="#E3BEAB" style="background:#E3BEAB" onclick="pickColor(this)"></button>
+      <button class="swatch" data-color="#F8EDD1" style="background:#F8EDD1" onclick="pickColor(this)"></button>
+      <button class="swatch" data-color="#CED5B3" style="background:#CED5B3" onclick="pickColor(this)"></button>
+      <button class="swatch" data-color="#A0BAB9" style="background:#A0BAB9" onclick="pickColor(this)"></button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-save" onclick="saveModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+//  CONFIG
+// ============================================================
+const YEAR = 2026;
+const STORAGE_KEY = 'annual-cal-2026';
+const MONTHS = ['January','February','March','April','May','June',
+                'July','August','September','October','November','December'];
+const ROW_H = 52;
+const COLORS = ['#DCAEB1','#E3BEAB','#F8EDD1','#CED5B3','#A0BAB9'];
+
+// Helper: normalize old format (array) and new format (object) 
+// Old: ["event1","event2"]  New: { events: [...], color: null }
+function getEntry(key) {
+  const raw = events[key];
+  if (!raw) return { events: [], color: null };
+  if (Array.isArray(raw)) return { events: raw, color: null };
+  return { events: raw.events || [], color: raw.color || null };
+}
+function setEntry(key, entry) {
+  if (entry.events.length === 0 && !entry.color) {
+    delete events[key];
+  } else {
+    events[key] = { events: entry.events, color: entry.color };
+  }
+}
+
+// ============================================================
+//  STORAGE  (localStorage, JSON string)
+// ============================================================
+function loadEvents() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch { return {}; }
+}
+function saveEvents(data) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+  catch(e) { console.error('Save failed', e); }
+}
+let events = loadEvents();
+
+// ============================================================
+//  CALENDAR MATH
+// ============================================================
+function pad2(n) { return String(n).padStart(2, '0'); }
+function dateKey(d) { return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
+
+function getWeeks(year) {
+  const jan1 = new Date(year, 0, 1);
+  const d1 = jan1.getDay();
+  const off = d1 === 0 ? -6 : 1 - d1;
+  const cur = new Date(year, 0, 1 + off);
+
+  const dec31 = new Date(year, 11, 31);
+  const d31 = dec31.getDay();
+  const offEnd = d31 === 0 ? 0 : 7 - d31;
+  const last = new Date(year, 11, 31 + offEnd);
+
+  const weeks = [];
+  while (cur <= last) {
+    const week = [];
+    for (let i = 0; i < 7; i++) {
+      const dt = new Date(cur);
+      week.push({
+        date: dt,
+        day: dt.getDate(),
+        month: dt.getMonth(),
+        yr: dt.getFullYear(),
+        inYear: dt.getFullYear() === year,
+        isWE: i >= 5,
+        key: dateKey(dt)
+      });
+      cur.setDate(cur.getDate() + 1);
+    }
+    weeks.push(week);
+  }
+  return weeks;
+}
+
+function monthSpans(weeks) {
+  const wm = weeks.map(w => {
+    const iy = w.filter(d => d.inYear);
+    if (!iy.length) return -1;
+    const c = {};
+    for (const d of iy) c[d.month] = (c[d.month]||0) + 1;
+    let best = -1, bc = 0;
+    for (const [m, n] of Object.entries(c)) if (n > bc) { best = +m; bc = n; }
+    return best;
+  });
+  const spans = [];
+  let i = 0;
+  while (i < wm.length) {
+    const m = wm[i];
+    if (m === -1) { i++; continue; }
+    let j = i;
+    while (j < wm.length && wm[j] === m) j++;
+    spans.push({ month: m, start: i, count: j - i });
+    i = j;
+  }
+  return spans;
+}
+
+// ============================================================
+//  TODAY
+// ============================================================
+const todayKey = dateKey(new Date());
+
+// ============================================================
+//  RENDER
+// ============================================================
+function render() {
+  const weeks = getWeeks(YEAR);
+  const spans = monthSpans(weeks);
+
+  // Lookups
+  const startMap = {};
+  const insideSet = new Set();
+  for (const s of spans) {
+    startMap[s.start] = s;
+    for (let r = s.start + 1; r < s.start + s.count; r++) insideSet.add(r);
+  }
+
+  const tbody = document.getElementById('cal-body');
+  tbody.innerHTML = '';
+  let todayRow = null;
+
+  weeks.forEach((week, wi) => {
+    const tr = document.createElement('tr');
+    const spanInfo = startMap[wi];
+    const isInside = insideSet.has(wi);
+
+    if (spanInfo) tr.classList.add('month-start');
+
+    // Month cell
+    if (spanInfo) {
+      const td = document.createElement('td');
+      td.className = 'month-label';
+      td.rowSpan = spanInfo.count;
+      td.style.height = (spanInfo.count * ROW_H) + 'px';
+
+      const name = MONTHS[spanInfo.month];
+      const totalH = spanInfo.count * ROW_H;
+      const avail = totalH - 16;
+      const est = avail / (name.length * 0.68);
+      const fs = Math.max(11, Math.min(est, 30));
+
+      const div = document.createElement('div');
+      div.className = 'month-text';
+      div.style.fontSize = fs + 'px';
+      div.textContent = name;
+      td.appendChild(div);
+      tr.appendChild(td);
+    } else if (!isInside) {
+      const td = document.createElement('td');
+      td.className = 'month-empty';
+      tr.appendChild(td);
+    }
+
+    // Day cells
+    let rowHasToday = false;
+    for (const d of week) {
+      const entry = getEntry(d.key);
+      const td = document.createElement('td');
+      td.className = 'day';
+      if (d.isWE) td.classList.add('weekend');
+      if (d.key === todayKey) { td.classList.add('today'); rowHasToday = true; }
+      if (!d.inYear) td.classList.add('outside');
+      // Custom color takes priority over weekend/today bg
+      if (entry.color) {
+        td.style.background = entry.color;
+      }
+      td.title = `${MONTHS[d.month]} ${d.day}, ${d.yr}`;
+      td.onclick = () => openModal(d);
+
+      // Day number
+      const num = document.createElement('div');
+      num.className = 'day-num';
+      if (d.day === 1 && d.inYear) num.classList.add('new-month');
+      num.textContent = d.day;
+
+      if (d.key === todayKey) {
+        const dot = document.createElement('span');
+        dot.className = 'today-dot';
+        num.appendChild(dot);
+      }
+      td.appendChild(num);
+
+      // Events
+      for (const line of entry.events) {
+        const div = document.createElement('div');
+        div.className = 'event-line';
+        div.textContent = line;
+        td.appendChild(div);
+      }
+
+      tr.appendChild(td);
+    }
+
+    if (rowHasToday) todayRow = tr;
+    tbody.appendChild(tr);
+  });
+
+  // Scroll to today
+  if (todayRow) {
+    requestAnimationFrame(() => {
+      todayRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+}
+
+// ============================================================
+//  MODAL
+// ============================================================
+let editingDay = null;
+let selectedColor = null;
+
+function pickColor(el) {
+  document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  selectedColor = el.dataset.color || null;
+}
+
+function openModal(d) {
+  editingDay = d;
+  document.getElementById('modal-title').textContent = `${MONTHS[d.month]} ${d.day}`;
+  const entry = getEntry(d.key);
+  const i1 = document.getElementById('input1');
+  const i2 = document.getElementById('input2');
+  i1.value = entry.events[0] || '';
+  i2.value = entry.events[1] || '';
+  // Set active swatch
+  selectedColor = entry.color;
+  document.querySelectorAll('.swatch').forEach(s => {
+    const sc = s.dataset.color || null;
+    s.classList.toggle('active', sc === (selectedColor || ''));
+  });
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(() => i1.focus(), 50);
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+  editingDay = null;
+}
+
+function saveModal() {
+  if (!editingDay) return;
+  const lines = [
+    document.getElementById('input1').value.trim(),
+    document.getElementById('input2').value.trim()
+  ].filter(Boolean);
+
+  setEntry(editingDay.key, { events: lines, color: selectedColor });
+  saveEvents(events);
+  closeModal();
+  showToast('Saved');
+  render();
+}
+
+// Keyboard shortcuts in modal
+document.addEventListener('keydown', e => {
+  if (!editingDay) return;
+  if (e.key === 'Enter') saveModal();
+  if (e.key === 'Escape') closeModal();
+});
+
+// ============================================================
+//  SHORTCUTS INTEGRATION
+// ============================================================
+// Backup: launches iOS Shortcut "CalBackup" with JSON payload
+function doShortcutBackup() {
+  const json = JSON.stringify(events);
+  // Base64-encode to avoid URL encoding issues with special chars
+  const b64 = btoa(unescape(encodeURIComponent(json)));
+
+  // Check size — URL schemes have practical limits (~50KB)
+  if (b64.length > 45000) {
+    showToast('Too much data for Shortcut — use Export instead');
+    return;
+  }
+
+  // Build the Shortcuts URL
+  // The Shortcut "CalBackup" will receive the base64 JSON as text input
+  const url = `shortcuts://run-shortcut?name=CalBackup&input=text&text=${encodeURIComponent(b64)}`;
+  window.location.href = url;
+  showToast('Launching Shortcut…');
+}
+
+// Restore: if the page is opened with ?restore=<base64> in the URL,
+// import that data. A "CalRestore" Shortcut can open this HTML file
+// with the query param appended.
+function checkRestoreFromURL() {
+  const params = new URLSearchParams(window.location.search);
+  const b64 = params.get('restore');
+  if (!b64) return false;
+  try {
+    const json = decodeURIComponent(escape(atob(b64)));
+    const data = JSON.parse(json);
+    events = data;
+    saveEvents(events);
+    // Clean the URL so refresh doesn't re-import
+    window.history.replaceState({}, '', window.location.pathname);
+    showToast('Restored from backup');
+    return true;
+  } catch(e) {
+    console.error('Restore failed', e);
+    showToast('Restore failed — bad data');
+    return false;
+  }
+}
+
+// ============================================================
+//  IMPORT / EXPORT / CLEAR
+// ============================================================
+function doExport() {
+  const json = JSON.stringify(events, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `annual-calendar-${YEAR}-backup.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Exported backup');
+}
+
+function doImport() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      events = data;
+      saveEvents(events);
+      showToast('Imported successfully');
+      render();
+    } catch {
+      showToast('Import failed — invalid file');
+    }
+  };
+  input.click();
+}
+
+function doClear() {
+  if (!confirm('Clear all events? This cannot be undone.')) return;
+  events = {};
+  saveEvents(events);
+  showToast('All events cleared');
+  render();
+}
+
+// ============================================================
+//  TOAST
+// ============================================================
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// ============================================================
+//  BOOT
+// ============================================================
+checkRestoreFromURL();
+render();
+</script>
+</body>
+</html>

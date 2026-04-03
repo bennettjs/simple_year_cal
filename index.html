@@ -67,7 +67,6 @@
   }
   .btn:active { background: #eee; }
   .btn-danger { color: var(--accent); border-color: #e0c8c8; }
-  .btn-shortcut { color: #2a6fb5; border-color: #b5cfe0; }
 
   /* --- Grid --- */
   .grid-wrap {
@@ -266,7 +265,6 @@
   <div class="header-actions">
     <button class="btn" onclick="doImport()">Import</button>
     <button class="btn" onclick="doExport()">Export</button>
-    <button class="btn btn-shortcut" onclick="doShortcutBackup()">☁ Backup</button>
     <button class="btn btn-danger" onclick="doClear()">Clear</button>
   </div>
 </div>
@@ -579,51 +577,6 @@ document.addEventListener('keydown', e => {
 });
 
 // ============================================================
-//  SHORTCUTS INTEGRATION
-// ============================================================
-// Backup: launches iOS Shortcut "CalBackup" with JSON payload
-function doShortcutBackup() {
-  const json = JSON.stringify(events);
-  // Base64-encode to avoid URL encoding issues with special chars
-  const b64 = btoa(unescape(encodeURIComponent(json)));
-
-  // Check size — URL schemes have practical limits (~50KB)
-  if (b64.length > 45000) {
-    showToast('Too much data for Shortcut — use Export instead');
-    return;
-  }
-
-  // Build the Shortcuts URL
-  // The Shortcut "CalBackup" will receive the base64 JSON as text input
-  const url = `shortcuts://run-shortcut?name=CalBackup&input=text&text=${encodeURIComponent(b64)}`;
-  window.location.href = url;
-  showToast('Launching Shortcut…');
-}
-
-// Restore: if the page is opened with ?restore=<base64> in the URL,
-// import that data. A "CalRestore" Shortcut can open this HTML file
-// with the query param appended.
-function checkRestoreFromURL() {
-  const params = new URLSearchParams(window.location.search);
-  const b64 = params.get('restore');
-  if (!b64) return false;
-  try {
-    const json = decodeURIComponent(escape(atob(b64)));
-    const data = JSON.parse(json);
-    events = data;
-    saveEvents(events);
-    // Clean the URL so refresh doesn't re-import
-    window.history.replaceState({}, '', window.location.pathname);
-    showToast('Restored from backup');
-    return true;
-  } catch(e) {
-    console.error('Restore failed', e);
-    showToast('Restore failed — bad data');
-    return false;
-  }
-}
-
-// ============================================================
 //  IMPORT / EXPORT / CLEAR
 // ============================================================
 function doExport() {
@@ -682,7 +635,6 @@ function showToast(msg) {
 // ============================================================
 //  BOOT
 // ============================================================
-checkRestoreFromURL();
 render();
 </script>
 </body>
